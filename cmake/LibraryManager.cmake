@@ -273,6 +273,26 @@ Appends sources and headers to an existing library.
 
 #]=============================================================================]
 function(LibraryManager_Append target)
+    # 2026-12-31 Joy Ziteng https://github.com/joyziteng
+    # "LibraryManager_Append should capture missing target name":
+    # https://github.com/molpro/library-manager/issues/4
+    # Without this check a missing (or empty) target name shifts every argument
+    # one position to the left: `target` receives the literal keyword `SOURCES`,
+    # the source files land in `ARG_UNPARSED_ARGUMENTS`, and the function then
+    # silently does nothing at all — no error, no warning, the sources are just
+    # dropped. With a present-but-unknown target name the failure was CMake's
+    # internal «set_property could not find TARGET …», which does not name the
+    # call site's intent. Both cases now fail with a message that says what was
+    # expected.
+    if (NOT target)
+        message(FATAL_ERROR
+                "LibraryManager_Append: the target name is empty. "
+                "Did you mean to pass a target before the SOURCES/PUBLIC_HEADER/PRIVATE_HEADER keywords?")
+    elseif (NOT TARGET "${target}")
+        message(FATAL_ERROR
+                "LibraryManager_Append: target «${target}» does not exist. "
+                "Create it with add_library()/add_executable() before appending sources to it.")
+    endif ()
     set(options "")
     set(oneValueArgs "")
     set(multiValueArgs SOURCES PUBLIC_HEADER PRIVATE_HEADER)
